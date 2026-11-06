@@ -144,7 +144,8 @@ export default function ServiceDetails({ service, reviews = [], reviewPagination
                     ) : null}
                     <div>
                       <div className="service-seller-name">
-                        Stay with {service.seller.name || 'Legally host'}
+                        {service.rentalType === 'VEHICLE' ? 'Ride with' : 'Stay with'}{' '}
+                        {service.seller.name || 'Legally host'}
                       </div>
                       <div className="service-seller-rating">
                         {sellerRating ? (

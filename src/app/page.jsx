@@ -8,6 +8,6 @@ export const metadata = {
 export default async function HomePage() {
   // Deduped with the root layout's call by `cache()` — one API request per render.
   const { data, error } = await getBuyerDashboard();
-
+  
   return <Home data={data} error={error} />;
 }

@@ -1,10 +1,10 @@
-import { notFound } from "next/navigation";
-import ActiveCategoryPublisher from "@/components/rental/ActiveCategoryPublisher";
-import ServiceDetails from "@/components/rental/ServiceDetails";
-import { getServiceDetails } from "@/actions/getServiceDetails";
-import { getServiceReviews } from "@/actions/getServiceReviews";
-import { formatPrice, stripHtml } from "@/utils/formats";
-import { CURRENCY_SYMBOL } from "@/lib/constants";
+import { notFound } from 'next/navigation';
+import ActiveCategoryPublisher from '@/components/rental/ActiveCategoryPublisher';
+import ServiceDetails from '@/components/rental/ServiceDetails';
+import { getServiceDetails } from '@/actions/getServiceDetails';
+import { getServiceReviews } from '@/actions/getServiceReviews';
+import { formatPrice, stripHtml } from '@/utils/formats';
+import { CURRENCY_SYMBOL } from '@/lib/constants';
 
 /**
  * `getServiceDetails` is `cache()`d, so this and the page body below share a
@@ -13,13 +13,13 @@ import { CURRENCY_SYMBOL } from "@/lib/constants";
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const { service } = await getServiceDetails(slug);
-
-  if (!service) return { title: "Listing not found" };
+  
+  if (!service) return { title: 'Listing not found' };
 
   const price = formatPrice(service.amount);
   const description =
     stripHtml(service.description).trim().slice(0, 155) ||
-    `Rent ${service.name}${service.location ? ` in ${service.location}` : ""} from ${CURRENCY_SYMBOL} ${price.formatted}.`;
+    `Rent ${service.name}${service.location ? ` in ${service.location}` : ''} from ${CURRENCY_SYMBOL} ${price.formatted}.`;
 
   return {
     title: service.name,

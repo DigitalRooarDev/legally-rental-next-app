@@ -196,7 +196,11 @@ export default function ServiceBookingCard({ service }) {
 
   const handleReserve = () => {
     if (!dates.from || !dates.to) {
-      setError('Choose your check-in and check-out dates.');
+      setError(
+        service.rentalType === 'VEHICLE'
+          ? 'Choose your pick-up and drop-off dates.'
+          : 'Choose your check-in and check-out dates.'
+      );
       return;
     }
 
@@ -278,7 +282,9 @@ export default function ServiceBookingCard({ service }) {
             expanded={editing === 'dates'}
             // Both cells always: on an hourly listing they simply read back the
             // same day, which the calendar sets on a single click.
-            labels={['Check In', 'Check Out']}
+            labels={
+              service.rentalType === 'VEHICLE' ? ['Pick Up', 'Drop Off'] : ['Check In', 'Check Out']
+            }
             // The same three classes the guest trigger below uses, so both
             // halves of the block are styled once rather than described twice.
             classNames={{
