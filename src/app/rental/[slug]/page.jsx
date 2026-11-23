@@ -5,6 +5,8 @@ import { getServiceDetails } from '@/actions/getServiceDetails';
 import { getServiceReviews } from '@/actions/getServiceReviews';
 import { formatPrice, stripHtml } from '@/utils/formats';
 import { CURRENCY_SYMBOL } from '@/lib/constants';
+import { getCategories } from '@/actions/getCategories';
+import { buildMetadata, serviceBreadcrumbs } from '@/lib/seo';
 
 /**
  * `getServiceDetails` is `cache()`d, so this and the page body below share a
@@ -21,16 +23,15 @@ export async function generateMetadata({ params }) {
     stripHtml(service.description).trim().slice(0, 155) ||
     `Rent ${service.name}${service.location ? ` in ${service.location}` : ''} from ${CURRENCY_SYMBOL} ${price.formatted}.`;
 
-  return {
-    title: service.name,
-    description,
-    alternates: { canonical: `/rental/${service.slug || slug}` },
-    openGraph: {
-      title: service.name,
-      description,
-      images: service.images.slice(0, 1),
-    },
-  };
+  // `meta_title` / `meta_keywords` / `meta_desc` from the seller portal win;
+  // the listing name and the description above fill in whatever is blank.
+  return buildMetadata({
+    meta: service.meta,
+    fallbackTitle: service.name,
+    fallbackDescription: description,
+    canonical: `/rental/${service.slug || slug}`,
+    images: service.images.slice(0, 1),
+  });
 }
 
 export default async function RentalDetailsPage({ params }) {
@@ -41,10 +42,16 @@ export default async function RentalDetailsPage({ params }) {
 
   if (!service) notFound();
 
-  // Sequential, not parallel: `reviewDetailsList` keys off the numeric id, which
-  // only the listing response carries — the URL holds the slug. A failure here
-  // returns an empty page rather than throwing, so the listing still renders.
-  const { reviews, pagination } = await getServiceReviews({ serviceId: service.id });
+  // After the listing, not alongside it: `reviewDetailsList` keys off the
+  // numeric id, which only the listing response carries — the URL holds the
+  // slug. A failure returns an empty page rather than throwing.
+  const [{ reviews, pagination }, categories] = await Promise.all([
+    getServiceReviews({ serviceId: service.id }),
+    // `cache()`d — the layout already loaded it. Names the sub-category crumb.
+    getCategories(),
+  ]);
+
+  const breadcrumbs = serviceBreadcrumbs(service, categories);
 
   return (
     <>
@@ -54,7 +61,12 @@ export default async function RentalDetailsPage({ params }) {
         categorySlug={service.categorySlug || service.categoryId}
         rentalType={service.rentalType}
       />
-      <ServiceDetails service={service} reviews={reviews} reviewPagination={pagination} />
+      <ServiceDetails
+        service={service}
+        reviews={reviews}
+        reviewPagination={pagination}
+        breadcrumbs={breadcrumbs}
+      />
     </>
   );
 }

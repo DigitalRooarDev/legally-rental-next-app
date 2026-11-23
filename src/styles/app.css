@@ -6196,3 +6196,58 @@ ul.social-share {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* --- Breadcrumbs (listing results + listing details) --- */
+.site-breadcrumbs {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.site-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: #6b6b6b;
+}
+
+/* Same chevron as `.icon-chevron-right`, drawn as a mask so it takes the colour. */
+.site-breadcrumbs li + li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px;
+  background-color: #b3b3b3;
+  mask: url(/images/svg/chevron-right.svg) no-repeat center / contain;
+  -webkit-mask: url(/images/svg/chevron-right.svg) no-repeat center / contain;
+}
+
+.site-breadcrumbs a {
+  color: rgba(31, 23, 65, 0.85);
+  text-decoration: none;
+}
+
+.site-breadcrumbs a:hover,
+.site-breadcrumbs a:focus-visible {
+  text-decoration: underline;
+  color: #6a17ad;
+}
+
+/* The current page is a long listing name on details pages — keep it to one line. */
+.site-breadcrumbs [aria-current='page'] {
+  color: rgba(31, 23, 65, 0.7);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

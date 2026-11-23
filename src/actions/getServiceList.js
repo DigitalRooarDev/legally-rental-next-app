@@ -3,6 +3,7 @@ import { fetchAPI } from '@/lib/api';
 import { getUserSession } from '@/actions/getUserSession';
 import { SERVICE_TYPES } from '@/lib/constants';
 import { toPagination, toProductViewModels } from '@/utils/mappers';
+import { toMetaDetails } from '@/lib/seo';
 
 /**
  * Search / category listing loader — `POST /categoryServiceList`.
@@ -83,8 +84,6 @@ const loadServiceList = cache(async (serialisedFilters, userId, token, page) => 
   const filters = JSON.parse(serialisedFilters);
   const body = buildBody(filters, userId, page);
 
-  console.log('categoryServiceList payload', body);
-
   const data = await fetchAPI('categoryServiceList', {
     method: 'POST',
     body,
@@ -106,6 +105,10 @@ const loadServiceList = cache(async (serialisedFilters, userId, token, page) => 
   return {
     products: toProductViewModels(response.serviceList),
     pagination: toPagination(response.pagination, DEFAULT_PER_PAGE),
+    // Page <title>, keywords and description from the admin panel.
+    meta: toMetaDetails(response.metaDetails),
+    // A URL string today; used as the breadcrumb trail once it is `[{name, url}]`.
+    breadcrumbs: response.metaDetails?.breadcrumbs ?? null,
     message: data.message ?? '',
     error: null,
   };

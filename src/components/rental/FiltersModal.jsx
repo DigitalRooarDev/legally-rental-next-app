@@ -45,8 +45,6 @@ const OWNED_PARAMS = Object.freeze([
 ]);
 
 
-console.log(OWNED_PARAMS);
-
 const EMPTY_DRAFT = Object.freeze({
   location: '',
   place: '',

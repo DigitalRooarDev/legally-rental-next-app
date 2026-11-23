@@ -913,7 +913,16 @@ export const toServiceDetailViewModel = (response) => {
      */
     categorySlug: service.categorySlug || "",
     categoryId: service.category_id ? String(service.category_id) : "",
+    subCategoryId: service.sub_category_id ? String(service.sub_category_id) : "",
     rentalType,
+    /** Per-listing SEO fields from the seller portal; blanks fall back in the page. */
+    meta: {
+      title: service.meta_title || "",
+      keywords: service.meta_keywords || "",
+      description: service.meta_desc || "",
+    },
+    /** `[{name, url}]` — Home › Category. Normalised by `serviceBreadcrumbs`. */
+    breadcrumbs: Array.isArray(service.breadcrumbs) ? service.breadcrumbs : [],
     rating: service.serviceRating?.rating ?? "0.00",
     ratingCount: Number.parseInt(service.serviceRating?.totalRatingCount ?? 0, 10) || 0,
     isFavorite: Boolean(service.is_favorite),

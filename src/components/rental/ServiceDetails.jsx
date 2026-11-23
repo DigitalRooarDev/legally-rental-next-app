@@ -6,6 +6,8 @@ import ServicePolicyCard from '@/components/rental/ServicePolicyCard';
 import ServiceReviews from '@/components/rental/ServiceReviews';
 import ReviewsScrollLink from '@/components/rental/ReviewsScrollLink';
 import { CURRENCY_SYMBOL } from '@/lib/constants';
+import Breadcrumbs from '@/components/theme/Breadcrumbs';
+import { SITE_URL } from '@/lib/seo';
 import { formatPeriod, formatPrice, formatRating, stripHtml } from '@/utils/formats';
 
 /**
@@ -17,7 +19,12 @@ import { formatPeriod, formatPrice, formatRating, stripHtml } from '@/utils/form
  *   server-side; `[]` when the listing has none or the call failed.
  * @param {{currentPage: number, lastPage: number, perPage: number, total: number}} [props.reviewPagination]
  */
-export default function ServiceDetails({ service, reviews = [], reviewPagination }) {
+export default function ServiceDetails({
+  service,
+  reviews = [],
+  reviewPagination,
+  breadcrumbs = [],
+}) {
   const rating = formatRating(service.rating);
   const sellerRating = formatRating(service.seller?.rating);
 
@@ -53,6 +60,7 @@ export default function ServiceDetails({ service, reviews = [], reviewPagination
   return (
     <section className="service-details-sec">
       <div className="container">
+        <Breadcrumbs items={breadcrumbs} />
         <div className="service-details-head">
           <h1 className="service-details-title">{service.name}</h1>
 
@@ -60,6 +68,7 @@ export default function ServiceDetails({ service, reviews = [], reviewPagination
             serviceId={service.id}
             name={service.name}
             isFavorite={service.isFavorite}
+            shareUrl={`${SITE_URL}/rental/${service.slug}`}
           />
 
           {/* {service.categoryName ? (

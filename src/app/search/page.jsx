@@ -9,11 +9,25 @@ import { getServiceList } from '@/actions/getServiceList';
 import { getCategories } from '@/actions/getCategories';
 import { findCategory } from '@/lib/categories';
 import { AMENITY_RENTAL_TYPES } from '@/lib/constants';
+import Breadcrumbs from '@/components/theme/Breadcrumbs';
+import { findSubcategory, listingBreadcrumbs, listingMetadata } from '@/lib/seo';
 
-export const metadata = {
-  title: 'Search rentals',
-  description: 'Search verified rental listings across Nigeria on Legally Rental.',
-};
+/**
+ * Title, description and keywords from `categoryServiceList.metaDetails`
+ * (managed in the admin panel). Whatever it leaves blank — or the whole block,
+ * which the API omits when a search has no results — falls back to values
+ * composed from the category: "Duplex for Rent in Nigeria".
+ *
+ * Same `getServiceList` call as the page body, with the same filters, so
+ * `cache()` answers both from one API request.
+ */
+export async function generateMetadata({ searchParams }) {
+  const params = await searchParams;
+  const { filters, page, activeCategory, activeSubCategory } = await resolveSearch(params);
+  const { meta } = await getServiceList({ filters, page });
+
+  return listingMetadata(activeCategory, activeSubCategory, meta);
+}
 
 /**
  * URL param -> `getServiceList` filter key. The URL is the single source of truth.
@@ -92,9 +106,12 @@ const buildListingTitle = ({ category, subCategory, city, query }) => {
   return query ? `${located} matching “${query}”` : located;
 };
 
-export default async function SearchPage({ searchParams }) {
-  const params = await searchParams;
-
+/**
+ * URL params -> the API filters, the page number and the resolved category.
+ * Shared by `generateMetadata` and the page so both send `getServiceList`
+ * identical arguments — that is what lets `cache()` dedupe the request.
+ */
+async function resolveSearch(params) {
   const filters = Object.entries(PARAM_TO_FILTER).reduce((accumulator, [param, key]) => {
     const value = firstValue(params?.[param]);
     if (value) accumulator[key] = value;
@@ -126,16 +143,22 @@ export default async function SearchPage({ searchParams }) {
     filters.airCondition = firstValue(params?.airCondition) === '1' ? '1' : '0';
   }
 
-  const { products, pagination, error } = await getServiceList({ filters, page });
+  // `categoryList` nests sub-categories, so the active one is already to hand —
+  // no second request to name it in the heading.
+  const activeSubCategory = findSubcategory(activeCategory, firstValue(params?.subcategory));
+
+  return { filters, page, categories, activeCategory, activeSubCategory };
+}
+
+export default async function SearchPage({ searchParams }) {
+  const params = await searchParams;
+  const { filters, page, categories, activeCategory, activeSubCategory } =
+    await resolveSearch(params);
+
+  const { products, pagination, error, breadcrumbs } = await getServiceList({ filters, page });
 
   const hasResults = products.length > 0;
 
-  // `categoryList` nests sub-categories, so the active one is already to hand —
-  // no second request to name it in the heading.
-  const activeSubCategory =
-    activeCategory?.subcategories?.find(
-      (sub) => String(sub.id) === String(firstValue(params?.subcategory) ?? ''),
-    ) ?? null;
 
   const listingTitle = buildListingTitle({
     category: activeCategory,
@@ -170,6 +193,9 @@ export default async function SearchPage({ searchParams }) {
 
           <div className="listing-layout">
             <div className="listing-results">
+              <Breadcrumbs
+                items={listingBreadcrumbs(activeCategory, activeSubCategory, breadcrumbs)}
+              />
               <div className="listing-head d-flex align-items-center justify-content-between">
                 {/* Always the real title, results or not. The empty state below
                     carries its own "No exact matches" heading, so the `<h1>` no

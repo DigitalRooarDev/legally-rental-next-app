@@ -16,8 +16,17 @@ import { Button, Popover } from 'antd';
  * @param {string|number} props.serviceId
  * @param {string} props.name
  * @param {boolean} [props.isFavorite=false]
+ * @param {string} props.shareUrl  Absolute listing URL, from the server.
  */
-export default function ServiceActions({ serviceId, name, isFavorite = false }) {
+export default function ServiceActions({ serviceId, name, isFavorite = false, shareUrl }) {
+  /**
+   * The social links are built while rendering, which also happens on the
+   * server — where `window` does not exist. Reading `window.location.href`
+   * there threw, and the whole listing page fell back to client-only rendering
+   * (an empty page to search engines). The server passes the canonical URL in.
+   */
+  const encodedShareUrl = encodeURIComponent(shareUrl);
+
   const toast = useToast();
   const [saved, setSaved] = useState(Boolean(isFavorite));
   const [isPending, setIsPending] = useState(false);
@@ -87,7 +96,7 @@ export default function ServiceActions({ serviceId, name, isFavorite = false }) 
       <ul className="social-share">
         <li>
           <a
-            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`}
+            href={`https://www.facebook.com/sharer/sharer.php?u=${encodedShareUrl}`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -96,7 +105,7 @@ export default function ServiceActions({ serviceId, name, isFavorite = false }) 
         </li>
         <li>
           <a
-            href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}`}
+            href={`https://twitter.com/intent/tweet?url=${encodedShareUrl}`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -105,7 +114,7 @@ export default function ServiceActions({ serviceId, name, isFavorite = false }) 
         </li>
         <li>
           <a
-            href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`}
+            href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedShareUrl}`}
             target="_blank"
             rel="noopener noreferrer"
           >

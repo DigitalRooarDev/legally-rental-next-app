@@ -3,6 +3,7 @@ import { fetchAPI } from "@/lib/api";
 import { getUserSession } from "@/actions/getUserSession";
 import { SERVICE_TYPES } from "@/lib/constants";
 import { toProductViewModels } from "@/utils/mappers";
+import { toMetaDetails } from "@/lib/seo";
 
 /**
  * Buyer dashboard loader.
@@ -28,6 +29,7 @@ const EMPTY_DASHBOARD = Object.freeze({
   properties: [],
   vehicles: [],
   nearby: { city: "", items: [] },
+  meta: { title: "", keywords: "", description: "" },
 });
 
 const loadDashboard = cache(async (type, token) => {
@@ -59,6 +61,8 @@ const loadDashboard = cache(async (type, token) => {
         city: response.nearbyData?.currentCity || "",
         items: toProductViewModels(response.nearbyData?.currentCityData),
       },
+      // Home page <title>, keywords and description, managed in the admin panel.
+      meta: toMetaDetails(response.metaDetails),
     },
     error: null,
   };
