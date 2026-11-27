@@ -24,6 +24,7 @@ export default function ServiceDetails({
   reviews = [],
   reviewPagination,
   breadcrumbs = [],
+  kmType = '',
 }) {
   const rating = formatRating(service.rating);
   const sellerRating = formatRating(service.seller?.rating);
@@ -38,7 +39,10 @@ export default function ServiceDetails({
   const hasReviews = reviews.length > 0;
 
   const priceCards = [
-    { key: 'base', label: 'Base Price', icon: 'icon-payment-n', amount: service.basePrice, period },
+    // Not on vehicles: the booking card already shows the rate.
+    ...(service.rentalType === 'VEHICLE'
+      ? []
+      : [{ key: 'base', label: 'Base Price', icon: 'icon-payment-n', amount: service.basePrice, period }]),
     {
       key: 'weekend',
       label: 'Weekend Price',
@@ -53,6 +57,18 @@ export default function ServiceDetails({
       amount: service.cautionAmount,
       period: '',
     },
+    // Last, and vehicles only. Hidden like the others when the API sends "" or 0.
+    ...(service.rentalType === 'VEHICLE'
+      ? [
+          {
+            key: 'additional-km',
+            label: 'Additional KM Charge',
+            icon: 'icon-payment-n',
+            amount: service.additionalKmPrice,
+            period: '/per km',
+          },
+        ]
+      : []),
   ]
     .map((card) => ({ ...card, money: formatPrice(card.amount) }))
     .filter((card) => Number.parseFloat(card.money.base) > 0);
@@ -235,7 +251,7 @@ export default function ServiceDetails({
 
           <div className="col-lg-5">
             <div className="service-booking-column">
-              <ServiceBookingCard service={service} />
+              <ServiceBookingCard service={service} kmType={kmType} />
               <ServicePolicyCard service={service} />
             </div>
           </div>

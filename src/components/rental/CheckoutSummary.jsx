@@ -30,6 +30,8 @@ const money = (value) =>
  * @param {() => void} props.onEditDates
  * @param {(next: number) => void} [props.onHoursChange]  Applied on each tap.
  * @param {() => void} props.onEditGuests
+ * @param {{label: string, price: string}|null} [props.kmPlan]  Vehicles: the selected km plan.
+ * @param {() => void} [props.onEditKmPlan]
  * @param {boolean} [props.isPricing]  A re-quote is in flight.
  * @param {boolean} [props.isEstimate] These are the app's figures, not the API's.
  */
@@ -43,6 +45,8 @@ export default function CheckoutSummary({
   onEditDates,
   onHoursChange,
   onEditGuests,
+  kmPlan = null,
+  onEditKmPlan,
   isPricing = false,
   isEstimate = false,
 }) {
@@ -121,6 +125,22 @@ export default function CheckoutSummary({
             </div>
           </div>
           <HoursStepper value={hours} onChange={onHoursChange} />
+        </div>
+      ) : null}
+
+      {/* Vehicles only: the km plan the price is for, changeable here. */}
+      {kmPlan ? (
+        <div className="checkout-summary-row">
+          <div>
+            <div className="checkout-summary-label">Selected Your KM Plan</div>
+            <div className="checkout-summary-content">
+              {kmPlan.label}
+              {kmPlan.price ? <div>{kmPlan.price}</div> : null}
+            </div>
+          </div>
+          <button type="button" className="checkout-summary-edit" onClick={onEditKmPlan}>
+            Edit
+          </button>
         </div>
       ) : null}
 

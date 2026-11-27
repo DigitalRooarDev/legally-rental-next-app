@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Modal } from 'antd';
 import GuestRows, { partyNote } from '@/components/rental/GuestRows';
+import BookingKmTypePicker from '@/components/rental/BookingKmTypePicker';
 import DateRangeCalendar from '@/components/theme/DateRangeCalendar';
 import { formatLengthWindow } from '@/lib/bookingLength';
 
@@ -183,6 +184,63 @@ function GuestsForm({ value, onSave, onClose, maxGuests, petsAllowed, includedGu
         petsAllowed={petsAllowed}
       />
       {note ? <p className="checkout-edit-note">{note}</p> : null}
+
+      <div className="checkout-edit-actions">
+        <button type="button" className="btn-link" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className="btn btn-primary btn-md" onClick={() => onSave(draft)}>
+          Save
+        </button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * A vehicle's km plan, in a dialog — the checkout's way to change the plan
+ * picked on the listing. Same radios as the listing card; the draft only
+ * reaches the caller on Save, so Cancel leaves the price untouched.
+ *
+ * @param {object} props
+ * @param {boolean} props.open
+ * @param {string} props.value
+ * @param {Array<{value: string, label: string, price: string, minPeriod: string}>} props.options
+ * @param {(next: string) => void} props.onSave
+ * @param {() => void} props.onClose
+ */
+export function ChangeKmPlanModal({ open, value, options, onSave, onClose }) {
+  return (
+    <Modal
+      open={open}
+      onCancel={onClose}
+      title="Change your KM Plan"
+      footer={null}
+      centered
+      width={520}
+      className="checkout-edit-modal"
+      destroyOnHidden
+    >
+      {open ? (
+        <KmPlanForm value={value} options={options} onSave={onSave} onClose={onClose} />
+      ) : null}
+    </Modal>
+  );
+}
+
+function KmPlanForm({ value, options, onSave, onClose }) {
+  const [draft, setDraft] = useState(value);
+
+  return (
+    <>
+      <BookingKmTypePicker
+        options={options}
+        value={draft}
+        onChange={setDraft}
+        // The dialog's own heading names it; the options sit without a frame.
+        hideTitle
+        bordered={false}
+      />
 
       <div className="checkout-edit-actions">
         <button type="button" className="btn-link" onClick={onClose}>

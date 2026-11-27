@@ -30,6 +30,7 @@ import { getUserSession } from '@/actions/getUserSession';
  * @param {{adults: number, children: number, infants: number, pets: number}} [input.party]
  *   Stays only; other rental types book the item itself.
  * @param {number} [input.hours]     Hourly listings.
+ * @param {string} [input.kmType]    Vehicle km allowance (`km_type`); omitted when blank.
  * @param {string} input.paymentType
  *   The API's own spelling — `Paystack` | `PAYPAL` | `SEERBIT` | `Wallet Apply`.
  *   Inconsistent casing is deliberate; see `PAYMENT_TYPE` in `@/lib/paymentGateways`.
@@ -49,6 +50,7 @@ export const createOrder = async ({
   to,
   party,
   hours,
+  kmType = '',
   paymentType,
   txnNo = '',
   paymentResponse = null,
@@ -102,6 +104,7 @@ export const createOrder = async ({
             }
           : {}),
         ...(hours ? { hours: String(hours) } : {}),
+        ...(kmType ? { km_type: String(kmType) } : {}),
       },
       token,
     });

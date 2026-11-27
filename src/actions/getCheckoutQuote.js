@@ -25,6 +25,7 @@ import { toCheckoutQuote } from '@/utils/mappers';
  * @param {string} input.to   `YYYY-MM-DD`
  * @param {{adults: number, children: number, infants: number, pets: number}} [input.party]
  * @param {number} [input.hours]      Hourly listings.
+ * @param {string} [input.kmType]     Vehicle km allowance (`km_type`); omitted when blank.
  * @param {boolean} [input.useWallet] Applies the wallet balance to the total.
  * @param {boolean} [input.useInsurance]
  * @returns {Promise<{status: boolean, message: string,
@@ -36,6 +37,7 @@ export const getCheckoutQuote = async ({
   to,
   party,
   hours,
+  kmType = '',
   useWallet = false,
   useInsurance = false,
 }) => {
@@ -63,6 +65,7 @@ export const getCheckoutQuote = async ({
         infants: party?.infants ? String(party.infants) : '',
         pets: party?.pets ? String(party.pets) : '',
         hours: hours ? String(hours) : '',
+        ...(kmType ? { km_type: String(kmType) } : {}),
       },
       token,
     });

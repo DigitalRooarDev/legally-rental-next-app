@@ -1,10 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useToast } from '@/context/toastContext';
-import { ChangeDatesModal, ChangeGuestsModal } from '@/components/rental/BookingEditModals';
+import {
+  ChangeDatesModal,
+  ChangeGuestsModal,
+  ChangeKmPlanModal,
+} from '@/components/rental/BookingEditModals';
 import { clampHours } from '@/components/rental/BookingHoursPicker';
 import { formatBookingLength, resolveBookingLength } from '@/lib/bookingLength';
 import { PAYMENT_TYPE, payWithGateway, toPaypalUsd } from '@/lib/paymentGateways';
@@ -162,6 +166,7 @@ export const buildQuote = (service, from, to, hours = 0) => {
  * @param {string} props.to
  * @param {{adults: number, children: number, infants: number, pets: number}} props.party
  * @param {number} [props.hours] Hourly listings; `0` when the URL carried none.
+ * @param {string} [props.kmType] Vehicles: the km plan the listing was priced for.
  */
 export default function CheckoutFlow({
   service,
@@ -169,6 +174,7 @@ export default function CheckoutFlow({
   to: initialTo,
   party: initialParty,
   hours: initialHours = 0,
+  kmType = '',
 }) {
   const toast = useToast();
   const router = useRouter();
@@ -198,6 +204,31 @@ export default function CheckoutFlow({
    * the URL and off the order for every other listing.
    */
   const [hours, setHours] = useState(() => (service.isHourly ? clampHours(initialHours) : 0));
+
+  /**
+   * Vehicle km plan. Changing it reprices the listing itself (`service.amount`
+   * comes from `buyerServiceDetails` for that `km_type`), so — unlike the
+   * dates — it goes through the router to re-run the page. Optimistic so the
+   * summary shows the new plan at once.
+   */
+  const hasKmTypes = service.rentalType === 'VEHICLE' && service.kmTypes?.length > 0;
+  const [isRepricing, startRepricing] = useTransition();
+  const [selectedKm, setSelectedKm] = useOptimistic(kmType);
+  const selectedKmPlan = hasKmTypes
+    ? (service.kmTypes.find((option) => option.value === selectedKm) ?? null)
+    : null;
+
+  /** The selection as URL params — dates, party, hours and the km plan. */
+  const bookingQuery = (nextDates, nextParty, nextHours, nextKm = kmType) => {
+    const params = toBookingParams({
+      dates: nextDates,
+      party: nextParty,
+      takesGuests: Boolean(service.booking?.takesGuests),
+      hours: service.isHourly ? clampHours(nextHours) : 0,
+    });
+    if (hasKmTypes && nextKm) params.set('km_type', nextKm);
+    return params.toString();
+  };
 
   /** The seller's length rules, resolved exactly as the listing card resolves them. */
   const length = useMemo(() => resolveBookingLength(service), [service]);
@@ -231,7 +262,7 @@ export default function CheckoutFlow({
    * estimate. Keyed on a string so a fresh `party` object each render does not
    * re-request an unchanged booking.
    */
-  const pricingKey = `${service.id}|${from}|${to}|${party.adults}|${party.children}|${party.infants}|${party.pets}|${hours}|${useWallet}`;
+  const pricingKey = `${service.id}|${from}|${to}|${party.adults}|${party.children}|${party.infants}|${party.pets}|${hours}|${useWallet}|${kmType}`;
 
   useEffect(() => {
     if (!isAuthenticated || !hasDates) return undefined;
@@ -244,6 +275,7 @@ export default function CheckoutFlow({
       to,
       party: service.booking?.takesGuests ? party : null,
       hours,
+      kmType: hasKmTypes ? kmType : '',
       useWallet,
     }).then((result) => {
       if (cancelled) return;
@@ -261,7 +293,8 @@ export default function CheckoutFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pricingKey` stands in for the booking inputs; see above
   }, [pricingKey, isAuthenticated, hasDates]);
 
-  const isPricing = isAuthenticated && hasDates && pricing.key !== pricingKey;
+  const isPricing =
+    (isAuthenticated && hasDates && pricing.key !== pricingKey) || isRepricing;
 
   /**
    * Applies an edit and mirrors it into the URL, without a navigation.
@@ -276,14 +309,20 @@ export default function CheckoutFlow({
     setHours(service.isHourly ? clampHours(nextHours) : 0);
     setEditing(null);
 
-    const query = toBookingParams({
-      dates: nextDates,
-      party: nextParty,
-      takesGuests: Boolean(service.booking?.takesGuests),
-      hours: service.isHourly ? clampHours(nextHours) : 0,
-    }).toString();
-
+    const query = bookingQuery(nextDates, nextParty, nextHours);
     window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname);
+  };
+
+  /** Re-runs the page for the new plan; dates, party and hours ride along in the URL. */
+  const applyKmPlan = (nextKm) => {
+    setEditing(null);
+    if (!nextKm || nextKm === kmType) return;
+
+    const query = bookingQuery(dates, party, hours, nextKm);
+    startRepricing(() => {
+      setSelectedKm(nextKm);
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    });
   };
 
   const dateLabel = formatDateSpan(toDayjs(from), toDayjs(to));
@@ -341,12 +380,7 @@ export default function CheckoutFlow({
    * The whole selection, for the sign-in round trip: step 1 sends the visitor to
    * `/login` and back, and the booking has to survive that intact.
    */
-  const partyParams = toBookingParams({
-    dates: { from, to },
-    party,
-    takesGuests: Boolean(service.booking?.takesGuests),
-    hours,
-  }).toString();
+  const partyParams = bookingQuery({ from, to }, party, hours);
 
   /**
    * Records the booking against a charge that has **already succeeded**.
@@ -364,6 +398,7 @@ export default function CheckoutFlow({
       // Only stays send a party; the endpoint leaves the fields blank otherwise.
       party: service.booking?.takesGuests ? party : null,
       hours,
+      kmType: hasKmTypes ? kmType : '',
       paymentType: selectedMethod?.apiValue ?? PAYMENT_TYPE.WALLET,
       txnNo,
       paymentResponse,
@@ -659,6 +694,8 @@ export default function CheckoutFlow({
               // same path an edit dialog's Save takes.
               onHoursChange={(nextHours) => applyEdit(dates, party, nextHours)}
               onEditGuests={() => setEditing('guests')}
+              kmPlan={selectedKmPlan}
+              onEditKmPlan={() => setEditing('km')}
               isPricing={isPricing}
               isEstimate={!pricing.quote}
             />
@@ -677,6 +714,16 @@ export default function CheckoutFlow({
         unavailableDates={service.unavailableDates}
       />
 
+
+      {hasKmTypes ? (
+        <ChangeKmPlanModal
+          open={editing === 'km'}
+          value={selectedKm}
+          options={service.kmTypes}
+          onClose={() => setEditing(null)}
+          onSave={applyKmPlan}
+        />
+      ) : null}
 
       <ChangeGuestsModal
         open={editing === 'guests'}

@@ -13,10 +13,13 @@ import { toServiceDetailViewModel } from "@/utils/mappers";
  * Server-only, and `cache()`d so `generateMetadata` and the page body share one
  * request instead of fetching the same listing twice per render.
  */
-const loadServiceDetails = cache(async (slug, userId, token) => {
+const loadServiceDetails = cache(async (slug, userId, token, kmType) => {
   const data = await fetchAPI("buyerServiceDetails", {
     method: "POST",
-    body: { user_id: userId, service_id: slug },
+    // `km_type` (vehicles: 1 = 200 km, 2 = 500 km, 3 = unlimited per day) reprices
+    // the listing — `amount` comes back for that allowance. Omitted, the API
+    // prices the first one.
+    body: { user_id: userId, service_id: slug, ...(kmType ? { km_type: kmType } : {}) },
     token,
   });
 
@@ -32,10 +35,12 @@ const loadServiceDetails = cache(async (slug, userId, token) => {
 
 /**
  * @param {string} slug
+ * @param {object} [options]
+ * @param {string} [options.kmType]  Vehicle km allowance from `?km_type=`.
  * @returns {Promise<{service: object|null, message: string}>} `service` is `null`
  *   for a missing listing and for a transport failure alike; `message` says which.
  */
-export const getServiceDetails = async (slug) => {
+export const getServiceDetails = async (slug, { kmType = "" } = {}) => {
   if (!slug) return { service: null, message: "Listing not found." };
 
   const { userId, token } = await getUserSession();
@@ -49,7 +54,9 @@ export const getServiceDetails = async (slug) => {
   // The id is still sent when there is one: it is what makes `is_favorite`
   // reflect *this* visitor's wishlist rather than always coming back false.
   try {
-    const result = await loadServiceDetails(String(slug), userId ? String(userId) : "", token);
+    // Digits only: it goes into the API body straight from the URL.
+    const km = /^\d+$/.test(String(kmType)) ? String(kmType) : "";
+    const result = await loadServiceDetails(String(slug), userId ? String(userId) : "", token, km);
 
     // A signed-in read can fail for a reason that has nothing to do with the
     // listing. `buyerServiceDetails` returns a 500 ("Attempt to read property
@@ -59,7 +66,7 @@ export const getServiceDetails = async (slug) => {
     // checking it. Since the id only personalises `is_favorite`, retrying without
     // it keeps a public page public instead of 404ing it over a stale cookie.
     if (!result.service && userId) {
-      const anonymous = await loadServiceDetails(String(slug), "", undefined);
+      const anonymous = await loadServiceDetails(String(slug), "", undefined, km);
       if (anonymous.service) return anonymous;
     }
 

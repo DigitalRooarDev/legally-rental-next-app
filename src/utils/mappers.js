@@ -878,6 +878,8 @@ export const toServiceDetailViewModel = (response) => {
     originalPrice: service.original_price || "",
     discountPercentage: service.discount_percentage || "",
     cautionAmount: service.caution_amount || "",
+    /** Vehicles only: charged per km beyond the included distance. */
+    additionalKmPrice: service.price_additional_km || "",
     periodType: service.period_type || service.rental_details?.period_type || "",
     /**
      * Priced by the hour, so the booking collects an hour count alongside the
@@ -923,6 +925,19 @@ export const toServiceDetailViewModel = (response) => {
     },
     /** `[{name, url}]` — Home › Category. Normalised by `serviceBreadcrumbs`. */
     breadcrumbs: Array.isArray(service.breadcrumbs) ? service.breadcrumbs : [],
+    /**
+     * Vehicle km allowances, each its own daily price — picked on the booking
+     * card and sent back as `km_type`. `[]` for every other rental type.
+     * The API words all three lines itself, so they are shown as sent.
+     */
+    kmTypes: (Array.isArray(service.kmTypeList) ? service.kmTypeList : [])
+      .filter((entry) => entry?.km_type !== undefined && entry?.km_type !== "")
+      .map((entry) => ({
+        value: String(entry.km_type),
+        label: entry.label || "",
+        price: entry.label1 || "",
+        minPeriod: entry.label2 || "",
+      })),
     rating: service.serviceRating?.rating ?? "0.00",
     ratingCount: Number.parseInt(service.serviceRating?.totalRatingCount ?? 0, 10) || 0,
     isFavorite: Boolean(service.is_favorite),

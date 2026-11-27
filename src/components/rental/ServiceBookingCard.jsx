@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Spin } from 'antd';
 import { getCheckoutQuote } from '@/actions/getCheckoutQuote';
@@ -8,6 +8,7 @@ import { useAuth } from '@/context/authContext';
 
 import BookingGuestPicker from '@/components/rental/BookingGuestPicker';
 import BookingHoursPicker, { clampHours } from '@/components/rental/BookingHoursPicker';
+import BookingKmTypePicker from '@/components/rental/BookingKmTypePicker';
 import { ChangeDatesModal } from '@/components/rental/BookingEditModals';
 import DateRangeTrigger from '@/components/theme/DateRangeTrigger';
 import { formatBookingLength, resolveBookingLength } from '@/lib/bookingLength';
@@ -38,8 +39,9 @@ export const nightsBetween = (from, to) => {
  *
  * @param {object} props
  * @param {import('@/utils/mappers').ServiceDetailViewModel} props.service
+ * @param {string} [props.kmType]  The km allowance the page was priced for.
  */
-export default function ServiceBookingCard({ service }) {
+export default function ServiceBookingCard({ service, kmType = '' }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -66,6 +68,16 @@ export default function ServiceBookingCard({ service }) {
   const rules = service.booking ?? {};
 
   /**
+   * Vehicle km allowance. Changing it reprices the listing on the server, so it
+   * goes through the router (not `history.replaceState` like the dates) to
+   * re-run the page with the new `km_type`. Optimistic so the radio moves at
+   * once; it settles on the server's value when the new page arrives.
+   */
+  const hasKmTypes = service.rentalType === 'VEHICLE' && service.kmTypes?.length > 0;
+  const [isRepricing, startRepricing] = useTransition();
+  const [selectedKm, setSelectedKm] = useOptimistic(kmType);
+
+  /**
    * The seller's length rules, in the unit the listing is sold by — resolved in
    * one shared place so the checkout's copy of this dialog cannot disagree.
    */
@@ -80,19 +92,39 @@ export default function ServiceBookingCard({ service }) {
    * `replace` rather than `push` for the same reason in reverse — thirty history
    * entries between the visitor and the Back button is not navigation.
    */
-  const syncUrl = useCallback(
-    (nextDates, nextParty, nextHours) => {
-      const query = toBookingParams({
+  /** The booking selection as URL params, with the km allowance on vehicles. */
+  const bookingQuery = useCallback(
+    (nextDates, nextParty, nextHours, nextKm) => {
+      const params = toBookingParams({
         dates: nextDates,
         party: nextParty,
         takesGuests: rules.takesGuests,
         hours: service.isHourly ? nextHours : 0,
-      }).toString();
+      });
+      if (hasKmTypes && nextKm) params.set('km_type', nextKm);
+      return params.toString();
+    },
+    [rules.takesGuests, service.isHourly, hasKmTypes],
+  );
 
+  const syncUrl = useCallback(
+    (nextDates, nextParty, nextHours) => {
+      const query = bookingQuery(nextDates, nextParty, nextHours, kmType);
       window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, rules.takesGuests, service.isHourly],
+    [pathname, bookingQuery, kmType],
   );
+
+  const applyKmType = (nextKm) => {
+    if (nextKm === selectedKm) return;
+    const query = bookingQuery(dates, party, hours, nextKm);
+
+    startRepricing(() => {
+      setSelectedKm(nextKm);
+      // `replace`: switching allowance is not a page the Back button should revisit.
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    });
+  };
 
   const applyDates = (nextDates) => {
     setDates(nextDates);
@@ -155,7 +187,7 @@ export default function ServiceBookingCard({ service }) {
    */
   const [pricing, setPricing] = useState({ rental: null, key: '' });
 
-  const pricingKey = `${service.id}|${dates.from}|${dates.to}|${party.adults}|${party.children}|${party.infants}|${party.pets}|${hours}`;
+  const pricingKey = `${service.id}|${dates.from}|${dates.to}|${party.adults}|${party.children}|${party.infants}|${party.pets}|${hours}|${kmType}`;
 
   useEffect(() => {
     if (!isAuthenticated || !dates.from || !dates.to) return undefined;
@@ -168,6 +200,7 @@ export default function ServiceBookingCard({ service }) {
       to: dates.to,
       party: rules.takesGuests ? party : null,
       hours: service.isHourly ? hours : 0,
+      kmType: hasKmTypes ? kmType : '',
     }).then((result) => {
       if (cancelled) return;
       setPricing({ rental: result.quote?.rentalAmount ?? null, key: pricingKey });
@@ -238,14 +271,7 @@ export default function ServiceBookingCard({ service }) {
 
     // The same keys the address bar already shows, so what the visitor sees in
     // the URL is exactly what checkout receives.
-    const params = toBookingParams({
-      dates,
-      party,
-      takesGuests: rules.takesGuests,
-      hours: service.isHourly ? hours : 0,
-    });
-
-    router.push(`/rental/${service.slug}/checkout?${params.toString()}`);
+    router.push(`/rental/${service.slug}/checkout?${bookingQuery(dates, party, hours, kmType)}`);
   };
 
   return (
@@ -256,7 +282,7 @@ export default function ServiceBookingCard({ service }) {
       <div className="booking-price-row">
         {hasPrice ? (
           <>
-            {isPricing ? (
+            {isPricing || isRepricing ? (
               <Spin size="small" />
             ) : (
               <strong>
@@ -313,6 +339,16 @@ export default function ServiceBookingCard({ service }) {
           />
         ) : null}
       </div>
+
+      {/* Vehicles only: after the dates, the km allowance that sets the daily price. */}
+      {hasKmTypes ? (
+        <BookingKmTypePicker
+          options={service.kmTypes}
+          value={selectedKm}
+          onChange={applyKmType}
+          disabled={isRepricing}
+        />
+      ) : null}
 
       {error ? <p className="booking-error">{error}</p> : null}
 

@@ -25,9 +25,20 @@ export default async function CheckoutPage({ params, searchParams }) {
   // A guest reaches this page and signs in at step 1, keeping their dates and
   // party on screen the whole way — bouncing them to `/login` first would show a
   // sign-in wall in place of the booking they are part-way through.
-  const { service } = await getServiceDetails(slug);
+  const kmParam = String((Array.isArray(query?.km_type) ? query.km_type[0] : query?.km_type) ?? '');
+
+  // Priced for the chosen km allowance, exactly as the listing page was.
+  const { service } = await getServiceDetails(slug, { kmType: kmParam });
 
   if (!service) notFound();
+
+  // Vehicles only: the plan in the URL when the listing offers it, else the first.
+  const kmType =
+    service.rentalType === 'VEHICLE'
+      ? (service.kmTypes.find((option) => option.value === kmParam)?.value ??
+        service.kmTypes[0]?.value ??
+        '')
+      : '';
 
   // Same keys the listing page writes into its own address bar, read through the
   // same helper, so Reserve cannot hand over a selection this page misreads.
@@ -40,6 +51,7 @@ export default async function CheckoutPage({ params, searchParams }) {
       to={dates.to}
       party={party}
       hours={hours}
+      kmType={kmType}
     />
   );
 }
