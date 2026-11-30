@@ -18,6 +18,8 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://rental.leg
   '',
 );
 
+export const SITE_NAME = 'Legally Rental';
+
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
 /** A sub-category within its parent, by id or slug. */
@@ -94,7 +96,12 @@ export const buildMetadata = ({
     ...(description ? { description } : {}),
     ...(keywords.length ? { keywords } : {}),
     ...(canonical ? { alternates: { canonical } } : {}),
+    // A page's `openGraph` replaces the layout's wholesale rather than merging
+    // into it, so the site-wide fields are repeated here.
     openGraph: {
+      type: 'website',
+      siteName: SITE_NAME,
+      locale: 'en_NG',
       ...(plainTitle ? { title: plainTitle } : {}),
       ...(description ? { description } : {}),
       ...(canonical ? { url: canonical } : {}),
@@ -104,7 +111,126 @@ export const buildMetadata = ({
       card: images?.length ? 'summary_large_image' : 'summary',
       ...(plainTitle ? { title: plainTitle } : {}),
       ...(description ? { description } : {}),
+      ...(images?.length ? { images } : {}),
     },
+  };
+};
+
+/** Image used for social previews of pages that have no picture of their own. */
+export const DEFAULT_SHARE_IMAGE = '/images/rental-banner-img.png';
+
+/**
+ * A listing's page title: "2 Bedroom Apartment for Rent in Lekki". The layout
+ * template adds " | Legally Rental".
+ *
+ * Built from the listing's own name and city rather than `meta_title`, which
+ * the seller portal fills with a price ("… Price: ₦ 232,575.00 on LegallyNG")
+ * that goes stale the moment the price changes.
+ *
+ * @param {{name: string, city?: string, state?: string}} service
+ */
+export const listingTitle = (service) => {
+  const name = text(service?.name);
+  const place = text(service?.city) || text(service?.state);
+  // "Toyota Camry for Rent" already says it; do not say it twice.
+  const forRent = /\b(rent|rental|hire)\b/i.test(name) ? '' : ' for Rent';
+  // "Corolla Hire - Lagos" already names the city.
+  const inPlace = place && !name.toLowerCase().includes(place.toLowerCase()) ? ` in ${place}` : '';
+  return `${name}${forRent}${inPlace}`;
+};
+
+/** Absolute URL for a site path; absolute URLs pass through. */
+export const absoluteUrl = (path) => new URL(path || '/', SITE_URL).toString();
+
+/** schema.org `Organization` — the business behind the site. */
+export const organizationJsonLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  logo: absoluteUrl('/images/logo.svg'),
+});
+
+/**
+ * schema.org `WebSite` with a `SearchAction` aimed at the results page's free
+ * text param (`?q=`), so Google can offer a site search box.
+ */
+export const websiteJsonLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  publisher: { '@id': `${SITE_URL}/#organization` },
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+    'query-input': 'required name=search_term_string',
+  },
+});
+
+/**
+ * schema.org `Product` + `Offer` for one listing, from what the API returned.
+ *
+ * Only real data: the offer price is the listing's own `amount` in naira, and a
+ * rating is included only when the listing actually has reviews. Nothing is
+ * filled in to satisfy a validator.
+ *
+ * @param {object} service  `toServiceDetailViewModel` output.
+ * @param {string} description  Plain-text description.
+ */
+export const listingJsonLd = (service, description) => {
+  const url = absoluteUrl(`/rental/${service.slug}`);
+  const price = Number.parseFloat(service.amount);
+  const rating = Number.parseFloat(service.rating);
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    '@id': `${url}#listing`,
+    name: service.name,
+    url,
+    sku: String(service.id),
+    ...(description ? { description } : {}),
+    ...(service.images?.length ? { image: service.images.slice(0, 5) } : {}),
+    ...(service.categoryName ? { category: service.categoryName } : {}),
+    ...(Number.isFinite(price) && price > 0
+      ? {
+          offers: {
+            '@type': 'Offer',
+            url,
+            price: price.toFixed(2),
+            priceCurrency: 'NGN',
+            // A listing in maintenance mode cannot be booked right now.
+            availability: service.isMaintenance
+              ? 'https://schema.org/OutOfStock'
+              : 'https://schema.org/InStock',
+            businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
+            ...(service.periodType
+              ? {
+                  priceSpecification: {
+                    '@type': 'UnitPriceSpecification',
+                    price: price.toFixed(2),
+                    priceCurrency: 'NGN',
+                    unitText: service.periodType,
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
+    ...(service.ratingCount > 0 && Number.isFinite(rating) && rating > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: rating.toFixed(1),
+            reviewCount: service.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
   };
 };
 
@@ -228,15 +354,27 @@ export const listingBreadcrumbs = (category, subcategory, apiBreadcrumbs) => {
  * @param {object|null} category      `null` on a search with no category.
  * @param {object|null} [subcategory]
  * @param {{title?: string, keywords?: string, description?: string}} [apiMeta]
+ * @param {{indexable?: boolean}} [options]  `false` for a filtered or paged view.
  */
-export const listingMetadata = (category, subcategory = null, apiMeta = {}) => {
+export const listingMetadata = (
+  category,
+  subcategory = null,
+  apiMeta = {},
+  { indexable = true } = {},
+) => {
+  const robots = indexable ? {} : { robots: { index: false, follow: true } };
+
   if (!category) {
-    return buildMetadata({
-      meta: apiMeta,
-      fallbackTitle: 'Search rentals',
-      fallbackDescription: 'Search verified rental listings across Nigeria on Legally Rental.',
-      canonical: '/search',
-    });
+    return {
+      ...buildMetadata({
+        meta: apiMeta,
+        fallbackTitle: 'Search rentals',
+        fallbackDescription: 'Search verified rental listings across Nigeria on Legally Rental.',
+        canonical: '/search',
+        images: [DEFAULT_SHARE_IMAGE],
+      }),
+      ...robots,
+    };
   }
 
   const what = subcategory?.name || category.name;
@@ -255,16 +393,26 @@ export const listingMetadata = (category, subcategory = null, apiMeta = {}) => {
     .map((keyword) => keyword.toLowerCase().replace(/^legally rental$/, 'Legally Rental'))
     .join(', ');
 
-  return buildMetadata({
-    meta: {
-      title: text(apiMeta?.title),
-      description: text(apiMeta?.description),
-      keywords: text(apiMeta?.keywords) || composedKeywords,
-    },
-    fallbackTitle: `${what} for Rent in Nigeria`,
-    fallbackDescription: `Browse verified ${what.toLowerCase()} rentals across Nigeria on Legally Rental. Compare prices, check availability and book securely.`,
-    canonical,
-  });
+  // The API sends the same generic title ("Legally Rental | Find Rental
+  // Properties in Nigeria") for every category, which would give every
+  // category page an identical title. Its title and description are kept only
+  // when they actually name this category; otherwise they are composed.
+  const namesIt = (value) => text(value).toLowerCase().includes(what.toLowerCase());
+
+  return {
+    ...buildMetadata({
+      meta: {
+        title: namesIt(apiMeta?.title) ? text(apiMeta.title) : '',
+        description: namesIt(apiMeta?.description) ? text(apiMeta.description) : '',
+        keywords: text(apiMeta?.keywords) || composedKeywords,
+      },
+      fallbackTitle: `${what} for Rent in Nigeria`,
+      fallbackDescription: `Browse verified ${what.toLowerCase()} rentals across Nigeria on Legally Rental. Compare prices, check availability and book securely.`,
+      canonical,
+      images: [category.image || DEFAULT_SHARE_IMAGE],
+    }),
+    ...robots,
+  };
 };
 
 /**

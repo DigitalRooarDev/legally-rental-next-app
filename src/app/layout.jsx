@@ -44,6 +44,8 @@ export const metadata = {
   description:
     'Rent verified property, vehicles, equipment, halls and fashion across Nigeria on Legally Rental.',
   icons: { icon: '/favicon.png' },
+  // Google Search Console ownership check for rental.legallyng.com.
+  verification: { google: 'lkpnbylwZ4uBvuEAaIPz4TE0UKWqRsOLKqqYd0DA5OQ' },
   openGraph: { type: 'website', siteName: 'Legally Rental' },
 };
 

@@ -6,7 +6,8 @@ import { getServiceReviews } from '@/actions/getServiceReviews';
 import { formatPrice, stripHtml } from '@/utils/formats';
 import { CURRENCY_SYMBOL } from '@/lib/constants';
 import { getCategories } from '@/actions/getCategories';
-import { buildMetadata, serviceBreadcrumbs } from '@/lib/seo';
+import { buildMetadata, listingJsonLd, listingTitle, serviceBreadcrumbs } from '@/lib/seo';
+import JsonLd from '@/components/theme/JsonLd';
 
 /** `?km_type=` — a vehicle's km allowance, which reprices the listing. */
 const readKmType = async (searchParams) => {
@@ -23,23 +24,28 @@ export async function generateMetadata({ params, searchParams }) {
   const { slug } = await params;
   const { service } = await getServiceDetails(slug, { kmType: await readKmType(searchParams) });
   
-  if (!service) return { title: 'Listing not found' };
+  if (!service) return { title: 'Listing not found', robots: { index: false } };
 
-  const price = formatPrice(service.amount);
-  const description =
-    stripHtml(service.description).trim().slice(0, 155) ||
-    `Rent ${service.name}${service.location ? ` in ${service.location}` : ''} from ${CURRENCY_SYMBOL} ${price.formatted}.`;
-
-  // `meta_title` / `meta_keywords` / `meta_desc` from the seller portal win;
-  // the listing name and the description above fill in whatever is blank.
+  // Title is always "<name> for Rent in <city> | Legally Rental" — unique per
+  // listing and free of the price `meta_title` embeds. `meta_desc` and
+  // `meta_keywords` from the seller portal are still used when present.
   return buildMetadata({
-    meta: service.meta,
-    fallbackTitle: service.name,
-    fallbackDescription: description,
+    meta: { ...service.meta, title: '' },
+    fallbackTitle: listingTitle(service),
+    fallbackDescription: listingDescription(service),
     canonical: `/rental/${service.slug || slug}`,
     images: service.images.slice(0, 1),
   });
 }
+
+/** Plain-text description: the listing's own copy, else a sentence built from it. */
+const listingDescription = (service) => {
+  const own = stripHtml(service.description).replace(/\s+/g, ' ').trim();
+  if (own) return own.length > 160 ? `${own.slice(0, 157).trimEnd()}…` : own;
+
+  const price = formatPrice(service.amount);
+  return `Rent ${service.name}${service.location ? ` in ${service.location}` : ''} from ${CURRENCY_SYMBOL} ${price.formatted}${service.periodType ? ` ${service.periodType.toLowerCase()}` : ''}. Book securely on Legally Rental.`;
+};
 
 export default async function RentalDetailsPage({ params, searchParams }) {
   const { slug } = await params;
@@ -70,6 +76,9 @@ export default async function RentalDetailsPage({ params, searchParams }) {
 
   return (
     <>
+      <JsonLd
+        data={listingJsonLd({ ...service, slug: service.slug || slug }, listingDescription(service))}
+      />
       {/* The id when the slug is absent — this endpoint sends only the former,
           and `findCategory` resolves either. */}
       <ActiveCategoryPublisher

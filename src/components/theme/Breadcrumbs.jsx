@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { breadcrumbJsonLd } from '@/lib/seo';
+import JsonLd from '@/components/theme/JsonLd';
 
 /**
  * Visible breadcrumb trail plus its schema.org `BreadcrumbList`, so Google can
@@ -14,9 +15,6 @@ import { breadcrumbJsonLd } from '@/lib/seo';
  */
 export default function Breadcrumbs({ items = [], className = '' }) {
   if (items.length < 2) return null;
-
-  // `<` escaped so a listing name can never close the script tag early.
-  const jsonLd = JSON.stringify(breadcrumbJsonLd(items)).replace(/</g, '\\u003c');
 
   return (
     <>
@@ -37,7 +35,7 @@ export default function Breadcrumbs({ items = [], className = '' }) {
           })}
         </ol>
       </nav>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <JsonLd data={breadcrumbJsonLd(items)} />
     </>
   );
 }

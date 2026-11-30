@@ -42,6 +42,12 @@ export default function Home({ data, error = null }) {
 
   return (
     <>
+      {/* The page's one `<h1>`, for search engines and screen readers; the
+          header's hero search is the visual heading. */}
+      <h1 className="visually-hidden">
+        Rent property, vehicles, equipment and fashion in Nigeria
+      </h1>
+
       {error ? (
         <div className="notice-bar">
           <div className="container">

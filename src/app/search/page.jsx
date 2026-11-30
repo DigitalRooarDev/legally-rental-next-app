@@ -26,8 +26,31 @@ export async function generateMetadata({ searchParams }) {
   const { filters, page, activeCategory, activeSubCategory } = await resolveSearch(params);
   const { meta } = await getServiceList({ filters, page });
 
-  return listingMetadata(activeCategory, activeSubCategory, meta);
+  return listingMetadata(activeCategory, activeSubCategory, meta, {
+    indexable: isIndexableView(params, activeCategory, activeSubCategory, page),
+  });
 }
+
+/** Params that only ever *name* the page; anything else narrows it. */
+const IDENTITY_PARAMS = new Set(['category', 'subcategory', 'page']);
+
+/**
+ * Only the plain category / sub-category page is indexed. A city, date, price
+ * or any other filter — or page 2 onward — is a variation on it, so it says
+ * `noindex, follow`: search engines skip the near-duplicate but still reach the
+ * listings it links to. Its canonical points at the plain page as well.
+ *
+ * An unknown `?category=` (one that resolved to nothing) is not indexed either.
+ */
+const isIndexableView = (params, category, subcategory, page) => {
+  if (page > 1) return false;
+  if (params?.category && !category) return false;
+  if (params?.subcategory && !subcategory) return false;
+
+  return !Object.entries(params ?? {}).some(
+    ([key, value]) => !IDENTITY_PARAMS.has(key) && String(firstValue(value) ?? '').trim() !== '',
+  );
+};
 
 /**
  * URL param -> `getServiceList` filter key. The URL is the single source of truth.

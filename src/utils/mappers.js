@@ -904,6 +904,11 @@ export const toServiceDetailViewModel = (response) => {
     location:
       service.short_address ||
       [service.city, service.state, service.country].filter(Boolean).join(", "),
+    /** Page title ("… for Rent in Lekki") and the listing's schema.org data. */
+    city: service.city || "",
+    state: service.state || "",
+    /** Temporarily not bookable — published as out of stock. */
+    isMaintenance: String(service.is_maintenance ?? "0") === "1",
     categoryName: service.categoryName || "",
     /**
      * What the header's category strip pre-selects from.
@@ -1042,6 +1047,8 @@ export const toOrderDetailViewModel = (order) => {
     rentalTotal: amount(order.booking_price ?? order.total_price ?? order.serviceBasePrice),
     nightlyTotal: amount(order.per_night_total),
     weekendTotal: amount(order.weekend_price_total),
+    // Vehicles: the km plan booked ("Unlimited", "200 km") — shown on the base line.
+    kmLabel: order.km_label || "",
     deposit: amount(order.depositAmount),
     fees: {
       serviceFee: amount(order.service_fee_amount),
@@ -1487,6 +1494,7 @@ const deriveExtraGuests = (total, rate, units) => {
  * @param {number} source.rentalTotal   `booking_price` — the nights, gross.
  * @param {number} source.nightlyTotal  `per_night_total` — weekday nights, totalled.
  * @param {number} source.weekendTotal  `weekend_price_total`.
+ * @param {string} [source.kmLabel]   Vehicle km plan, appended to the base line: "Service Base Price (Unlimited)".
  * @param {number} source.deposit       Refundable; inside the total, not on top of it.
  * @param {object} [source.fees]        Absolute amounts, not percentages.
  * @param {object} [source.counts]      `{pets, extraGuests}` — annotate their fee labels.
@@ -1498,6 +1506,7 @@ export const buildPriceBreakdown = ({
   rentalTotal = 0,
   nightlyTotal = 0,
   weekendTotal = 0,
+  kmLabel = "",
   deposit = 0,
   fees = {},
   counts = {},
@@ -1523,7 +1532,7 @@ export const buildPriceBreakdown = ({
       // of night is quoted at two different rates and the breakdown has to show
       // which part of the figure came from which.
       sublines: [
-        line("base", "Service Base Price", nightlyTotal),
+        line("base", `Service Base Price${kmLabel ? ` (${kmLabel})` : ""}`, nightlyTotal),
         line("weekend", "Service Weekend Price", weekendTotal),
       ].filter(Boolean),
     });

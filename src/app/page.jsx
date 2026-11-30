@@ -1,6 +1,12 @@
 import Home from "@/components/home";
+import JsonLd from "@/components/theme/JsonLd";
 import { getBuyerDashboard } from "@/actions/getBuyerDashboard";
-import { buildMetadata } from "@/lib/seo";
+import {
+  DEFAULT_SHARE_IMAGE,
+  buildMetadata,
+  organizationJsonLd,
+  websiteJsonLd,
+} from "@/lib/seo";
 
 /**
  * Title, keywords and description come from `buyerDashboard.metaDetails`, so
@@ -14,7 +20,10 @@ export async function generateMetadata() {
   return buildMetadata({
     meta: data.meta,
     fallbackTitle: "Rent property, vehicles, equipment & fashion in Nigeria",
+    fallbackDescription:
+      "Rent verified property, vehicles, equipment, halls and fashion across Nigeria on Legally Rental.",
     canonical: "/",
+    images: [DEFAULT_SHARE_IMAGE],
   });
 }
 
@@ -22,5 +31,10 @@ export default async function HomePage() {
   // Deduped with the root layout's call by `cache()` — one API request per render.
   const { data, error } = await getBuyerDashboard();
 
-  return <Home data={data} error={error} />;
+  return (
+    <>
+      <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
+      <Home data={data} error={error} />
+    </>
+  );
 }
