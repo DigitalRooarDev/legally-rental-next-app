@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useOptimistic, useState, useTransition } from 'react';
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useToast } from '@/context/toastContext';
@@ -239,6 +239,12 @@ export default function CheckoutFlow({
   const [useWallet, setUseWallet] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /**
+   * True only while a gateway popup (Paystack / Seerbit) is open and its answer
+   * is awaited — not while the order is being recorded. Lets a change of method
+   * unlock the page if a gateway never reports its close.
+   */
+  const gatewayPendingRef = useRef(false);
   const [fieldErrors, setFieldErrors] = useState({});
 
   /** The client-side estimate — what a signed-out visitor sees. */
@@ -469,19 +475,25 @@ export default function CheckoutFlow({
         return;
       }
 
-      const charge = await payWithGateway({
-        gateway: paymentType,
-        amount: quote.total,
-        email: user?.email ?? '',
-        // The profile endpoint returns snake_case; the camelCase spellings are a
-        // fallback for the newer flat shape `getUserProfile` also accepts.
-        name:
-          [user?.first_name ?? user?.firstName, user?.last_name ?? user?.lastName]
-            .filter(Boolean)
-            .join(' ') ||
-          (user?.name ?? ''),
-        reference: `SB_${Date.now()}`,
-      });
+      gatewayPendingRef.current = true;
+      let charge;
+      try {
+        charge = await payWithGateway({
+          gateway: paymentType,
+          amount: quote.total,
+          email: user?.email ?? '',
+          // The profile endpoint returns snake_case; the camelCase spellings are a
+          // fallback for the newer flat shape `getUserProfile` also accepts.
+          name:
+            [user?.first_name ?? user?.firstName, user?.last_name ?? user?.lastName]
+              .filter(Boolean)
+              .join(' ') ||
+            (user?.name ?? ''),
+          reference: `SB_${Date.now()}`,
+        });
+      } finally {
+        gatewayPendingRef.current = false;
+      }
 
       if (!charge.status) {
         // Cancelled at the gateway, or it refused the card. Nothing was created, so
@@ -490,6 +502,9 @@ export default function CheckoutFlow({
         return;
       }
 
+      // Even if the page was unlocked by a change of method meanwhile: money
+      // was taken, so the booking must be recorded. Re-locked for that.
+      setIsSubmitting(true);
       await recordOrder({ txnNo: charge.txnNo, paymentResponse: charge.details });
     } finally {
       setIsSubmitting(false);
@@ -572,6 +587,11 @@ export default function CheckoutFlow({
                             setAgreed(false);
                             // A rejection about the old method is not about the new one.
                             setFieldErrors({});
+                            // A gateway popup that closed without saying so left the
+                            // page "submitting" — PayPal's buttons stayed dimmed. The
+                            // payer has moved on, so the lock goes. (Not while an
+                            // order is being recorded: that is not gateway-pending.)
+                            if (gatewayPendingRef.current) setIsSubmitting(false);
                           }}
                         />
                         <span>

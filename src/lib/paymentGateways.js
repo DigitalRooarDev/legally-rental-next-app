@@ -85,7 +85,11 @@ const payWithSeerbit = ({ amount, email, name, reference }) => {
   }
 
   return new Promise((resolve) => {
+    let settled = false;
     const settle = (result) => {
+      // The close callback and the message bus can both report the same exit.
+      if (settled) return;
+      settled = true;
       window.removeEventListener('message', onMessage);
       closeSeerbit();
       resolve(result);
@@ -129,15 +133,29 @@ const payWithSeerbit = ({ amount, email, name, reference }) => {
 
     window.addEventListener('message', onMessage);
 
-    window.SeerbitPay({
-      public_key: key,
-      tranref: reference,
-      currency: 'NGN',
-      // Naira, not kobo — unlike Paystack.
-      amount: Number(amount),
-      email,
-      full_name: name,
-    });
+    window.SeerbitPay(
+      {
+        public_key: key,
+        tranref: reference,
+        currency: 'NGN',
+        // Naira, not kobo — unlike Paystack.
+        amount: Number(amount),
+        email,
+        full_name: name,
+      },
+      // Result callback. Success is still taken from the message bus above;
+      // this is only a second route to the same answer.
+      (response) => {
+        if (String(response?.code) === '00') settle(charged(reference, response));
+      },
+      /**
+       * Close callback — the payer shut the popup. Without it, a close that
+       * sent no `MODAL_CLOSED` message left this promise pending forever: the
+       * checkout stayed "submitting", which dimmed PayPal's buttons after a
+       * switch of method until the page was reloaded.
+       */
+      () => settle(cancelled('Payment cancelled.')),
+    );
   });
 };
 
