@@ -751,7 +751,7 @@ a.header-right-dropdown {
   padding: 6px 0 14px;
   background-color: transparent;
   width: 100%;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
   min-height: auto;
   height: auto;
   justify-content: flex-start;
@@ -907,7 +907,7 @@ a.header-right-dropdown {
   align-items: center;
   font-size: 14px;
   font-weight: 500;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
   padding: 6px;
   width: auto;
   margin: 0 auto;
@@ -1103,7 +1103,7 @@ a.header-right-dropdown {
   line-height: 1;
 }
 .product-card-price small {
-  color: rgba(31, 23, 65, 0.5);
+  color: rgba(31, 23, 65, 0.7);
   font-size: 12px;
   font-weight: 400;
   vertical-align: middle;

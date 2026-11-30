@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { FreeMode } from 'swiper/modules';
 import 'swiper/css';
@@ -377,8 +378,10 @@ export default function SearchForm({ categories = [] }) {
           {/* Guarded on the same field it renders — checking `image_full_path`
               here rendered a broken <img> for any category without an `icon`. */}
           {activeOption?.icon ? (
-            /* eslint-disable-next-line @next/next/no-img-element -- remote category icons vary in size; no optimisation needed at 20px */
-            <img src={activeOption.icon} alt="" width={20} height={20} />
+            /* Through the image optimiser: the API's icons are not sized for a
+               20px slot — the Halls one is a 900 KB PNG with no cache header —
+               and this serves each at icon size, cached. */
+            <Image src={activeOption.icon} alt="" width={20} height={20} />
           ) : null}
           <span>{location.trim() || 'Anywhere'}</span>
         </div>
@@ -439,8 +442,7 @@ export default function SearchForm({ categories = [] }) {
                         />
                         <span>
                           {option.icon ? (
-                            /* eslint-disable-next-line @next/next/no-img-element -- see note above */
-                            <img src={option.icon} alt="" width={24} height={24} />
+                            <Image src={option.icon} alt="" width={24} height={24} />
                           ) : null}{' '}
                           {option.name}
                         </span>
@@ -546,7 +548,9 @@ export default function SearchForm({ categories = [] }) {
                   </div>
 
                   <div className="form-button-group">
-                    <button type="submit">
+                    {/* `aria-label`: on desktop the "Search" text is hidden
+                        with display:none, which leaves the button nameless. */}
+                    <button type="submit" aria-label="Search">
                       <i className="icon icon-search" aria-hidden="true" />
                       <span>Search</span>
                     </button>

@@ -234,7 +234,7 @@ body {
 .search-places small {
   display: block;
   font-size: 12px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 /* --- Who: guest steppers --- */
@@ -255,7 +255,7 @@ body {
   text-align: left;
   background: none;
   border: none;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
   font-size: 16px;
   font-weight: 500;
 }
@@ -383,7 +383,7 @@ body {
 .guest-row-hint {
   margin-top: 2px;
   font-size: 13px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .guest-stepper {
@@ -504,7 +504,7 @@ body {
 
 .checkout-step-done {
   font-size: 13px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 .checkout-step.is-active {
   box-shadow: 0px 4px 8px 0px #0000001a;
@@ -584,7 +584,7 @@ body {
   margin-top: 2px;
   font-size: 14px;
   font-weight: 400;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 .checkout-wallet small font {
   font-weight: 500;
@@ -927,7 +927,7 @@ body {
 
 .checkout-summary-sublines li {
   font-size: 12px;
-  color: rgba(31, 23, 65, 0.5);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 /* Fees / Discounts. The rule separates the groups rather than boxing each one:
@@ -969,7 +969,7 @@ body {
 .checkout-summary-muted {
   margin: 2px 0 0;
   font-size: 13px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .checkout-summary-estimate {
@@ -1092,7 +1092,7 @@ body {
 .guest-row-hint,
 .guest-row-hint-link {
   font-size: 13px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .guest-row-hint-link {
@@ -1453,7 +1453,7 @@ body {
 }
 
 .form-control::placeholder {
-  color: rgba(31, 23, 65, 0.4);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .form-control:focus {
@@ -1944,7 +1944,7 @@ body {
   margin-top: 4px;
   font-size: 13px;
   font-weight: 400;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 .my-account-tabing {
   border: 1px solid #eee7f8;
@@ -2111,7 +2111,7 @@ body {
 .account-avatar-hint {
   margin: 6px 0 0;
   font-size: 12px;
-  color: rgba(31, 23, 65, 0.55);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 /* --- Orders --- */
@@ -2235,7 +2235,7 @@ body {
 }
 
 .charge-note {
-  color: rgba(31, 23, 65, 0.5);
+  color: rgba(31, 23, 65, 0.7);
   font-size: 12px;
 }
 
@@ -2254,7 +2254,7 @@ body {
 .order-deposit-note {
   margin: 10px 0 0;
   font-size: 12px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 /* --- Booking history ---------------------------------------------------------
@@ -2406,13 +2406,13 @@ body {
 .order-txn {
   font-size: 12px;
   word-break: break-all;
-  color: rgba(31, 23, 65, 0.5);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .order-period {
   margin: 14px 0 0;
   font-size: 13px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .order-card-number {
@@ -2559,13 +2559,13 @@ body {
 .order-card-total small {
   font-size: 12px;
   font-weight: 400;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .order-card-deposit {
   margin-top: 4px;
   font-size: 12px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
   white-space: nowrap;
 }
 
@@ -2670,7 +2670,7 @@ body {
   display: block;
   margin-top: 4px;
   font-size: 12px;
-  color: rgba(31, 23, 65, 0.55);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .wallet-txn-amount {
@@ -2978,7 +2978,7 @@ body {
 }
 
 .date-field .ant-picker-input > input::placeholder {
-  color: rgba(31, 23, 65, 0.4);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .date-field .ant-picker-suffix .icon {
@@ -3143,7 +3143,7 @@ body {
 .account-details-row dt {
   font-size: 13px;
   font-weight: 500;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
   margin-bottom: 4px;
 }
 
@@ -3533,7 +3533,7 @@ body {
 .filter-panel-empty {
   margin: 0;
   font-size: 13px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .filter-clear-all {
@@ -3572,7 +3572,7 @@ body {
   margin: 0 10px 0;
   font-size: 14px;
   font-weight: 400;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .listing-map {
@@ -3712,7 +3712,7 @@ body {
 .map-card-price small {
   font-size: 11px;
   font-weight: 400;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .results-map-count,
@@ -4045,7 +4045,7 @@ body {
 .price-card-amount small {
   font-size: 12px;
   font-weight: 400;
-  color: rgba(31, 23, 65, 0.5);
+  color: rgba(31, 23, 65, 0.7);
   margin-left: 4px;
 }
 
@@ -4173,7 +4173,7 @@ body {
 .service-booking-price small {
   font-size: 14px;
   font-weight: 400;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .service-booking-meta {
@@ -4293,7 +4293,7 @@ body {
   padding: 0;
   font-size: 14px;
   font-weight: 500;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
   background-color: none;
   border: none;
   border-radius: 30px;
@@ -5129,7 +5129,7 @@ ul.social-share {
 .profile-card-location {
   margin-bottom: 0;
   font-size: 13px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .profile-card-stats {
@@ -5197,7 +5197,7 @@ ul.social-share {
 .user-facts-empty {
   margin-bottom: 0;
   font-size: 14px;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 /* --- Reviews --- */
@@ -5395,7 +5395,7 @@ ul.social-share {
 .host-review-rating-max {
   font-size: 16px;
   font-weight: 500;
-  color: rgba(31, 23, 65, 0.6);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .host-review-rating .star-rating span.star-rating-star .icon {
@@ -6376,4 +6376,15 @@ ul.social-share {
   color: #1f1741;
   white-space: nowrap;
   text-align: right;
+}
+
+/* Route loading state: fills the screen so the footer stays below the fold
+   until the page arrives (see app/loading.jsx — CLS). */
+.page-loading {
+  min-height: 100vh;
+}
+
+/* "Back to top" label: dark on the green for contrast (white was 1.65:1). */
+.back-to-top > .text {
+  color: #1f1741;
 }

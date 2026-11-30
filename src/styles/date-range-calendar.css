@@ -283,7 +283,7 @@
 
 /* Nothing chosen yet — the cell is showing its placeholder, not a date. */
 .drf-cell:not(.has-value) .drf-cell-value {
-  color: rgba(31, 23, 65, 0.45);
+  color: rgba(31, 23, 65, 0.7);
 }
 
 .drf-cell:focus-visible {
