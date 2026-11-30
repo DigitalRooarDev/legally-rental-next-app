@@ -1,5 +1,3 @@
-import { Suspense } from 'react';
-import Script from 'next/script';
 import { Poppins } from 'next/font/google';
 import { ConfigProvider } from 'antd';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
@@ -90,12 +88,14 @@ export default async function RootLayout({ children }) {
                   <ActiveCategoryProvider>
                     <BodyWrapper>
                       <div className="wrapper">
-                        {/* `<SearchForm />` reads searchParams-adjacent route state, so it needs a boundary. */}
-                        <Suspense fallback={null}>
-                          <SiteChrome>
-                            <Header categories={categories} />
-                          </SiteChrome>
-                        </Suspense>
+                        {/* No `<Suspense>` here, on purpose. Wrapped in one, the
+                            header streamed in *after* the first paint and pushed
+                            the whole page down ~300px — a CLS of 0.22 on every
+                            page. Every route renders on request, so
+                            `useSearchParams` in `<SearchForm />` needs no boundary. */}
+                        <SiteChrome>
+                          <Header categories={categories} />
+                        </SiteChrome>
                         <div className="main">{children}</div>
                         <SiteChrome>
                           {/* Same `getCategories()` result the header uses — it is
@@ -119,21 +119,9 @@ export default async function RootLayout({ children }) {
             <img src="/images/svg/whatsapp.svg" alt="whatsapp" />
           </a>
         </div>
-
-        {/* Checkout gateways. Loaded here rather than on demand because both SDKs
-            attach globals the checkout expects to already exist, and `async` keeps
-            them off the critical path. Paystack needs no tag — it is bundled from
-            `@paystack/inline-js`. */}
-        <Script
-          id="paypal-sdk"
-          src={`https://www.paypal.com/sdk/js?client-id=${process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID}&currency=USD&components=buttons`}
-          strategy="afterInteractive"
-        />
-        <Script
-          id="seerbit-sdk"
-          src="https://checkout.seerbitapi.com/api/v2/seerbit.js"
-          strategy="afterInteractive"
-        />
+        {/* The PayPal and Seerbit SDKs load on the checkout page only
+            (`rental/[slug]/checkout/page.jsx`). Loaded here, every page paid
+            their download and main-thread time for scripts only checkout uses. */}
       </body>
     </html>
   );

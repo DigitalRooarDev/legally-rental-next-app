@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Script from 'next/script';
 import CheckoutFlow from '@/components/rental/CheckoutFlow';
 import { getServiceDetails } from '@/actions/getServiceDetails';
 import { readBookingSelection, toSearchParams } from '@/lib/bookingParams';
@@ -45,13 +46,29 @@ export default async function CheckoutPage({ params, searchParams }) {
   const { dates, party, hours } = readBookingSelection(toSearchParams(query));
 
   return (
-    <CheckoutFlow
-      service={service}
-      from={dates.from}
-      to={dates.to}
-      party={party}
-      hours={hours}
-      kmType={kmType}
-    />
+    <>
+      {/* Payment SDKs, loaded only where they are used. Both attach a global
+          (`window.paypal`, `window.SeerbitPay`); `<PaypalButtons>` waits for
+          its own, and the guest is still reviewing the booking while they load.
+          Paystack needs no tag — it is bundled from `@paystack/inline-js`. */}
+      <Script
+        id="paypal-sdk"
+        src={`https://www.paypal.com/sdk/js?client-id=${process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID}&currency=USD&components=buttons`}
+        strategy="afterInteractive"
+      />
+      <Script
+        id="seerbit-sdk"
+        src="https://checkout.seerbitapi.com/api/v2/seerbit.js"
+        strategy="afterInteractive"
+      />
+      <CheckoutFlow
+        service={service}
+        from={dates.from}
+        to={dates.to}
+        party={party}
+        hours={hours}
+        kmType={kmType}
+      />
+    </>
   );
 }
