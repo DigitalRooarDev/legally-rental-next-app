@@ -1095,6 +1095,19 @@ export const toOrderDetailViewModel = (order) => {
     categoryName: order.categoryName || "",
     rentalType,
     periodType: order.period_type || order.rental_details?.period_type || "",
+    /**
+     * Vehicles: kilometres driven beyond the plan, charged per km. `null` unless
+     * the API sends both a distance and a total — shown as a note under the price
+     * details, not as a line in them.
+     */
+    extraKm:
+      amount(order.extra_km) > 0 && amount(order.extra_km_price) > 0
+        ? {
+            distance: amount(order.extra_km),
+            rate: amount(order.price_additional_km),
+            total: amount(order.extra_km_price),
+          }
+        : null,
 
     bookingFrom: order.booking_from_date || "",
     bookingTo: order.booking_to_date || "",

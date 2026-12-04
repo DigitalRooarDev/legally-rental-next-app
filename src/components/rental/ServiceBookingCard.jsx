@@ -347,6 +347,7 @@ export default function ServiceBookingCard({ service, kmType = '' }) {
           value={selectedKm}
           onChange={applyKmType}
           disabled={isRepricing}
+          note={service.rentalNotes}
         />
       ) : null}
 

@@ -6389,9 +6389,36 @@ ul.social-share {
   color: #1f1741;
 }
 
-/* "(Fuel Not Included)" after the Price Breakup heading — vehicles only. */
-.service-block-title .price-breakup-note {
+/* "(Fuel Not Included)" after the "Choose your KM Plan" title — vehicles only. */
+.booking-km-types-title .booking-km-types-note {
   font-size: 14px;
   font-weight: 400;
   color: rgba(31, 23, 65, 0.7);
+}
+
+/* Order details: extra kilometres beyond the booked plan, under the price
+   details as a note box (vehicles). */
+.order-extra-km {
+  list-style: none;
+  margin: 12px 0 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 10px;
+  background-color: #f8f1ff;
+  font-size: 13px;
+  color: #1f1741;
+}
+
+.order-extra-km li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-extra-km li + li {
+  margin-top: 4px;
+}
+
+.order-extra-km li span:last-child {
+  font-weight: 600;
+  white-space: nowrap;
 }

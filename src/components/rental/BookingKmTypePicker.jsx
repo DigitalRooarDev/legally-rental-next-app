@@ -20,6 +20,8 @@ import { useId } from 'react';
  * @param {boolean} [props.hideTitle]  Inside a dialog that already has a heading:
  *   the legend stays for screen readers but is not shown.
  * @param {boolean} [props.bordered=true]  The outer border round the options.
+ * @param {string} [props.note]  Small text after the title in brackets — the
+ *   listing's `rental_notes`, e.g. "(Fuel Not Included)".
  */
 export default function BookingKmTypePicker({
   options,
@@ -29,6 +31,7 @@ export default function BookingKmTypePicker({
   title = 'Choose your KM Plan',
   hideTitle = false,
   bordered = true,
+  note = '',
 }) {
   const name = useId();
 
@@ -36,7 +39,10 @@ export default function BookingKmTypePicker({
 
   return (
     <fieldset className="booking-km-types" disabled={disabled} aria-busy={disabled}>
-      <legend className={hideTitle ? 'visually-hidden' : 'booking-km-types-title'}>{title}</legend>
+      <legend className={hideTitle ? 'visually-hidden' : 'booking-km-types-title'}>
+        {title}
+        {note ? <small className="booking-km-types-note"> ({note})</small> : null}
+      </legend>
 
       <div className={`booking-km-types-list ${bordered ? '' : 'is-plain'}`.trim()}>
         {options.map((option) => {

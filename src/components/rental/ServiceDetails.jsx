@@ -139,14 +139,7 @@ export default function ServiceDetails({
               <>
                 {priceCards.length > 0 ? (
                   <div>
-                    <h2 className="service-block-title">
-                      Price Breakup
-                      {/* Vehicles only: the seller's note on the price, e.g.
-                          "(Fuel Not Included)". */}
-                      {service.rentalType === 'VEHICLE' && service.rentalNotes ? (
-                        <small className="price-breakup-note"> ({service.rentalNotes})</small>
-                      ) : null}
-                    </h2>
+                    <h2 className="service-block-title">Price Breakup</h2>
                     <ul className="price-breakup">
                       {priceCards.map((card) => (
                         <li className="price-card" key={card.key}>

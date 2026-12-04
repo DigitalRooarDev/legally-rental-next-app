@@ -434,6 +434,31 @@ export default function OrderDetails({ order, timeline = [] }) {
                     Includes <Money value={order.depositAmount} /> refundable deposit.
                   </p>
                 ) : null}
+
+                {/* Vehicles: kilometres driven beyond the booked plan. Only when
+                    the API reports both a distance and a charge for it. */}
+                {order.extraKm ? (
+                  <ul className="order-extra-km">
+                    <li>
+                      <span>Extra Km</span>
+                      <span>{order.extraKm.distance}</span>
+                    </li>
+                    {order.extraKm.rate > 0 ? (
+                      <li>
+                        <span>Extra Km Price</span>
+                        <span>
+                          <Money value={order.extraKm.rate} /> per KM
+                        </span>
+                      </li>
+                    ) : null}
+                    <li>
+                      <span>Extra Km Price Total</span>
+                      <span>
+                        <Money value={order.extraKm.total} />
+                      </span>
+                    </li>
+                  </ul>
+                ) : null}
               </div>
 
               {order.paymentType ? (
