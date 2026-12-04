@@ -880,6 +880,8 @@ export const toServiceDetailViewModel = (response) => {
     cautionAmount: service.caution_amount || "",
     /** Vehicles only: charged per km beyond the included distance. */
     additionalKmPrice: service.price_additional_km || "",
+    /** Vehicles: a short seller note on the price, e.g. "Fuel Not Included". */
+    rentalNotes: typeof service.rental_notes === "string" ? service.rental_notes.trim() : "",
     periodType: service.period_type || service.rental_details?.period_type || "",
     /**
      * Priced by the hour, so the booking collects an hour count alongside the

@@ -39,17 +39,20 @@ export default function ServiceDetails({
   const hasReviews = reviews.length > 0;
 
   const priceCards = [
-    // Not on vehicles: the booking card already shows the rate.
+    // Base and weekend prices are not shown for vehicles: the booking card already
+    // shows the rate.
     ...(service.rentalType === 'VEHICLE'
       ? []
-      : [{ key: 'base', label: 'Base Price', icon: 'icon-payment-n', amount: service.basePrice, period }]),
-    {
-      key: 'weekend',
-      label: 'Weekend Price',
-      icon: 'icon-payment-n',
-      amount: service.weekendPrice,
-      period,
-    },
+      : [
+          { key: 'base', label: 'Base Price', icon: 'icon-payment-n', amount: service.basePrice, period },
+          {
+            key: 'weekend',
+            label: 'Weekend Price',
+            icon: 'icon-payment-n',
+            amount: service.weekendPrice,
+            period,
+          },
+        ]),
     {
       key: 'deposit',
       label: 'Refundable Security Deposit',
@@ -136,7 +139,14 @@ export default function ServiceDetails({
               <>
                 {priceCards.length > 0 ? (
                   <div>
-                    <h2 className="service-block-title">Price Breakup</h2>
+                    <h2 className="service-block-title">
+                      Price Breakup
+                      {/* Vehicles only: the seller's note on the price, e.g.
+                          "(Fuel Not Included)". */}
+                      {service.rentalType === 'VEHICLE' && service.rentalNotes ? (
+                        <small className="price-breakup-note"> ({service.rentalNotes})</small>
+                      ) : null}
+                    </h2>
                     <ul className="price-breakup">
                       {priceCards.map((card) => (
                         <li className="price-card" key={card.key}>

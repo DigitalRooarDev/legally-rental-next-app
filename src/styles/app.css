@@ -6388,3 +6388,10 @@ ul.social-share {
 .back-to-top > .text {
   color: #1f1741;
 }
+
+/* "(Fuel Not Included)" after the Price Breakup heading — vehicles only. */
+.service-block-title .price-breakup-note {
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(31, 23, 65, 0.7);
+}
